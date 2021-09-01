@@ -26,6 +26,8 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("/api/landlords", a.landlords)
 	mux.HandleFunc("/api/tenants", a.tenants)
 	mux.HandleFunc("/api/listings", a.listings)
+	mux.HandleFunc("/api/requests", a.requests)
+	mux.HandleFunc("/api/requests/decide", a.decide)
 	mux.Handle("/", http.FileServer(http.Dir(a.root)))
 	return mux
 }
@@ -119,6 +121,71 @@ func (a *App) listings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, listing)
+}
+
+func (a *App) requests(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		query := r.URL.Query()
+		if query.Get("tenant") != "" {
+			rows, err := a.store.RequestsForTenant(query.Get("tenant"))
+			if err != nil {
+				writeErr(w, http.StatusBadRequest, err.Error())
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]interface{}{"requests": rows})
+			return
+		}
+		if query.Get("landlord") != "" {
+			rows, err := a.store.RequestsForLandlord(query.Get("landlord"))
+			if err != nil {
+				writeErr(w, http.StatusBadRequest, err.Error())
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]interface{}{"requests": rows})
+			return
+		}
+		writeErr(w, http.StatusBadRequest, "missing tenant")
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "bad method")
+		return
+	}
+	var body struct {
+		TenantID  string `json:"tenantId"`
+		ListingID string `json:"listingId"`
+		Note      string `json:"note"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	req, err := a.store.AddRequest(body.TenantID, body.ListingID, body.Note)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, req)
+}
+
+func (a *App) decide(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "bad method")
+		return
+	}
+	var body struct {
+		RequestID  string `json:"requestId"`
+		LandlordID string `json:"landlordId"`
+		Accept     bool   `json:"accept"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	req, err := a.store.Decide(body.RequestID, body.LandlordID, body.Accept)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, req)
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, dest interface{}) bool {
