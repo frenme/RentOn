@@ -1,15 +1,15 @@
 package main
 
 import (
-	"fmt"
+	"flag"
 	"log"
-	"net/http"
+
+	"rent/flats"
 )
 
 func main() {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, "flats")
-	})
-	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
+	addr := flag.String("addr", "127.0.0.1:8080", "listen address")
+	flag.Parse()
+	app := flats.New("data/flats.json", "ui")
+	log.Fatal(app.Listen(*addr))
 }
