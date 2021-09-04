@@ -1,0 +1,156 @@
+body {
+  margin: 0;
+  background: #f3f6f4;
+  color: #1b2424;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+.wrap {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0 1.1rem 2rem;
+}
+
+.top {
+  background: #14343a;
+  color: #f3f6f4;
+  margin-bottom: 1.3rem;
+}
+
+.top-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+.brand {
+  font-weight: 700;
+}
+
+.local {
+  color: #c5ddd8;
+  font-size: 0.82rem;
+}
+
+.lead {
+  color: #3e4c4c;
+  max-width: 36rem;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+
+.choice {
+  text-align: left;
+  background: #fff;
+  border: 1px solid #d5e2de;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.choice strong, .choice span {
+  display: block;
+}
+
+.choice span {
+  margin-top: 0.35rem;
+  color: #4d5c5c;
+  font-size: 0.9rem;
+}
+
+.choice:hover {
+  border-color: #1f6f78;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #d5e2de;
+  border-radius: 8px;
+  padding: 1rem 1rem 1.15rem;
+}
+
+.panel-head, .item-top, .filters, .row-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.panel-head h2, .item h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.filters {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.filters .field {
+  flex: 1 1 8rem;
+}
+
+.who, .meta, .empty {
+  color: #4d5c5c;
+}
+
+.field {
+  display: block;
+  margin: 0.65rem 0;
+  font-size: 0.88rem;
+}
+
+.field .form-control {
+  margin-top: 0.25rem;
+}
+
+.err {
+  background: #f8e6df;
+  color: #8a2d1f;
+  border-radius: 6px;
+  padding: 0.55rem 0.7rem;
+}
+
+.item {
+  border-top: 1px solid #e3eeeb;
+  padding: 0.8rem 0;
+}
+
+.rent {
+  font-weight: 700;
+  color: #1f6f78;
+}
+
+.pill {
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.75rem;
+  background: #d9e7ea;
+  color: #1d4e55;
+}
+
+.pill.accepted {
+  background: #d9f0e1;
+  color: #1d6b32;
+}
+
+.pill.declined {
+  background: #f6d9d4;
+  color: #8a1f1f;
+}
+
+.row-actions {
+  justify-content: flex-start;
+  margin-top: 0.55rem;
+}
+
+@media (max-width: 700px) {
+  .choices, .filters {
+    display: block;
+  }
+}
