@@ -325,6 +325,9 @@ func (s *Store) Decide(requestID, landlordID string, accept bool) (Request, erro
 	if s.Requests[index].LandlordID != landlordID {
 		return Request{}, errors.New("not yours")
 	}
+	if s.Requests[index].Status != "pending" {
+		return Request{}, errors.New("already decided")
+	}
 	if accept {
 		s.Requests[index].Status = "accepted"
 	} else {
