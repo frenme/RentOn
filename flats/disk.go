@@ -180,7 +180,7 @@ func (s *Store) AddListing(landlordID, title, city, street string, rooms, rent i
 	if rooms < 1 || rooms > 4 {
 		return Listing{}, errors.New("bad rooms")
 	}
-	if rent < 0 {
+	if rent < 1 {
 		return Listing{}, errors.New("bad rent")
 	}
 	s.mu.Lock()
