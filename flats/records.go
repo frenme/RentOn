@@ -62,6 +62,9 @@ func cleanTitle(raw string) (string, error) {
 
 func cleanStreet(raw string) (string, error) {
 	text := strings.TrimSpace(raw)
+	if text == "" {
+		return "", errors.New("bad street")
+	}
 	if len(text) > 40 || !lineText(text) {
 		return "", errors.New("bad street")
 	}
