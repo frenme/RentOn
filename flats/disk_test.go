@@ -53,9 +53,16 @@ func TestFlatRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	board := store.Board()
+	if len(board) != 4 || board[1].City != "Limassol" || board[1].Listings != 1 {
+		t.Fatal(board)
+	}
 	decided, err := store.Decide(req.ID, landlord.ID, true)
 	if err != nil || decided.Status != "accepted" {
 		t.Fatal(err)
+	}
+	if store.Board()[1].Listings != 0 {
+		t.Fatal("taken still listed")
 	}
 	if _, err = store.Decide(req.ID, landlord.ID, false); err == nil || err.Error() != "already decided" {
 		t.Fatalf("decide %v", err)

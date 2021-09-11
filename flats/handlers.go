@@ -23,6 +23,7 @@ func (a *App) Listen(addr string) error {
 func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/cities", a.cities)
+	mux.HandleFunc("/api/board", a.board)
 	mux.HandleFunc("/api/landlords", a.landlords)
 	mux.HandleFunc("/api/tenants", a.tenants)
 	mux.HandleFunc("/api/listings", a.listings)
@@ -37,7 +38,19 @@ func (a *App) cities(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, "bad method")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"cities": Cities})
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"cities": Cities,
+		"kinds":  Kinds,
+		"months": Months,
+	})
+}
+
+func (a *App) board(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeErr(w, http.StatusMethodNotAllowed, "bad method")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]interface{}{"cities": a.store.Board()})
 }
 
 func (a *App) landlords(w http.ResponseWriter, r *http.Request) {

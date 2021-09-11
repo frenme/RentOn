@@ -274,14 +274,17 @@ func (s *Store) Search(q Query) []Listing {
 	return out
 }
 
-func (s *Store) withTaken(item Listing) Listing {
-	item.Taken = false
+func (s *Store) taken(id string) bool {
 	for _, req := range s.Requests {
-		if req.ListingID == item.ID && req.Status == "accepted" {
-			item.Taken = true
-			break
+		if req.ListingID == id && req.Status == "accepted" {
+			return true
 		}
 	}
+	return false
+}
+
+func (s *Store) withTaken(item Listing) Listing {
+	item.Taken = s.taken(item.ID)
 	return item
 }
 
