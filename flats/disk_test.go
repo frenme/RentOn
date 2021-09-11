@@ -15,22 +15,39 @@ func TestFlatRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = store.AddListing(landlord.ID, "Sea view", "Limassol", "", 2, 900); err == nil || err.Error() != "bad street" {
+	if _, err = store.AddListing(Draft{LandlordID: landlord.ID, Title: "Sea view", City: "Limassol", Street: "", Kind: "Flat", Rooms: 2, Rent: 900}); err == nil || err.Error() != "bad street" {
 		t.Fatalf("street %v", err)
 	}
-	if _, err = store.AddListing(landlord.ID, "Sea view", "Limassol", "Germasogeia", 2, 0); err == nil || err.Error() != "bad rent" {
+	if _, err = store.AddListing(Draft{LandlordID: landlord.ID, Title: "Sea view", City: "Limassol", Street: "Germasogeia", Kind: "Flat", Rooms: 2, Rent: 0}); err == nil || err.Error() != "bad rent" {
 		t.Fatalf("rent %v", err)
 	}
-	listing, err := store.AddListing(landlord.ID, "Sea view", "Limassol", "Germasogeia", 2, 900)
-	if err != nil {
-		t.Fatal(err)
+	if _, err = store.AddListing(Draft{LandlordID: landlord.ID, Title: "Sea view", City: "Limassol", Street: "Germasogeia", Kind: "Studio", Rooms: 2, Rent: 900}); err == nil || err.Error() != "bad rooms" {
+		t.Fatalf("studio %v", err)
 	}
-	found := store.Search("Limassol", 2, 1000)
+	listing, err := store.AddListing(Draft{
+		LandlordID: landlord.ID,
+		Title:      "Sea view",
+		City:       "Limassol",
+		Street:     "Germasogeia",
+		Kind:       "Flat",
+		About:      "Two rooms and a balcony",
+		Rooms:      2,
+		Floor:      2,
+		Rent:       900,
+		Furnished:  true,
+	})
+	if err != nil || !listing.Furnished || listing.Floor != 2 {
+		t.Fatal(listing, err)
+	}
+	found := store.Search(Query{City: "Limassol", Rooms: 2, MaxRent: 1000, Furnished: 1})
 	if len(found) != 1 || found[0].ID != listing.ID {
 		t.Fatal(found)
 	}
-	if len(store.Search("Limassol", 3, 0)) != 0 {
+	if len(store.Search(Query{City: "Limassol", Rooms: 3})) != 0 {
 		t.Fatal("rooms")
+	}
+	if len(store.Search(Query{City: "Limassol", Furnished: 2})) != 0 {
+		t.Fatal("furnished")
 	}
 	req, err := store.AddRequest(tenant.ID, listing.ID, "from September")
 	if err != nil {

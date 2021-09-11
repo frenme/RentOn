@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sort"
 	"sync"
 )
 
@@ -165,27 +166,37 @@ func (s *Store) AddTenant(name string) (Tenant, error) {
 	return person, nil
 }
 
-func (s *Store) AddListing(landlordID, title, city, street string, rooms, rent int) (Listing, error) {
-	if !knownCity(city) {
+func (s *Store) AddListing(draft Draft) (Listing, error) {
+	if !knownCity(draft.City) {
 		return Listing{}, errors.New("bad city")
 	}
-	cleanTitleText, err := cleanTitle(title)
+	if !knownKind(draft.Kind) {
+		return Listing{}, errors.New("bad kind")
+	}
+	title, err := cleanTitle(draft.Title)
 	if err != nil {
 		return Listing{}, err
 	}
-	street, err = cleanStreet(street)
+	street, err := cleanStreet(draft.Street)
 	if err != nil {
 		return Listing{}, err
 	}
-	if rooms < 1 || rooms > 4 {
+	about, err := cleanAbout(draft.About)
+	if err != nil {
+		return Listing{}, err
+	}
+	if draft.Rooms < 1 || draft.Rooms > 4 || (draft.Kind == "Studio" && draft.Rooms != 1) {
 		return Listing{}, errors.New("bad rooms")
 	}
-	if rent < 1 {
+	if draft.Floor < 0 || draft.Floor > 8 {
+		return Listing{}, errors.New("bad floor")
+	}
+	if draft.Rent < 1 || draft.Rent > 8000 {
 		return Listing{}, errors.New("bad rent")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	index := s.landlordIndex(landlordID)
+	index := s.landlordIndex(draft.LandlordID)
 	if index < 0 {
 		return Listing{}, errors.New("missing landlord")
 	}
@@ -195,13 +206,17 @@ func (s *Store) AddListing(landlordID, title, city, street string, rooms, rent i
 	}
 	listing := Listing{
 		ID:           id,
-		LandlordID:   landlordID,
+		LandlordID:   draft.LandlordID,
 		LandlordName: s.Landlords[index].Name,
-		Title:        cleanTitleText,
-		City:         city,
+		Title:        title,
+		City:         draft.City,
 		Street:       street,
-		Rooms:        rooms,
-		Rent:         rent,
+		Kind:         draft.Kind,
+		Rooms:        draft.Rooms,
+		Floor:        draft.Floor,
+		Rent:         draft.Rent,
+		Furnished:    draft.Furnished,
+		About:        about,
 	}
 	s.Listings = append(s.Listings, listing)
 	if err = s.save(); err != nil {
@@ -219,29 +234,55 @@ func (s *Store) ListingsByLandlord(id string) ([]Listing, error) {
 	out := []Listing{}
 	for _, item := range s.Listings {
 		if item.LandlordID == id {
-			out = append(out, item)
+			out = append(out, s.withTaken(item))
 		}
 	}
 	return out, nil
 }
 
-func (s *Store) Search(city string, rooms, maxRent int) []Listing {
+func (s *Store) Search(q Query) []Listing {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := []Listing{}
 	for _, item := range s.Listings {
-		if city != "" && item.City != city {
+		if q.City != "" && item.City != q.City {
 			continue
 		}
-		if rooms != 0 && item.Rooms != rooms {
+		if q.Kind != "" && item.Kind != q.Kind {
 			continue
 		}
-		if maxRent != 0 && item.Rent > maxRent {
+		if q.Rooms != 0 && item.Rooms != q.Rooms {
 			continue
 		}
-		out = append(out, item)
+		if q.MaxRent != 0 && item.Rent > q.MaxRent {
+			continue
+		}
+		if q.Furnished == 1 && !item.Furnished {
+			continue
+		}
+		if q.Furnished == 2 && item.Furnished {
+			continue
+		}
+		out = append(out, s.withTaken(item))
 	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Rent == out[j].Rent {
+			return out[i].Title < out[j].Title
+		}
+		return out[i].Rent < out[j].Rent
+	})
 	return out
+}
+
+func (s *Store) withTaken(item Listing) Listing {
+	item.Taken = false
+	for _, req := range s.Requests {
+		if req.ListingID == item.ID && req.Status == "accepted" {
+			item.Taken = true
+			break
+		}
+	}
+	return item
 }
 
 func (s *Store) AddRequest(tenantID, listingID, note string) (Request, error) {
@@ -270,8 +311,11 @@ func (s *Store) AddRequest(tenantID, listingID, note string) (Request, error) {
 		Title:      listing.Title,
 		City:       listing.City,
 		Street:     listing.Street,
+		Kind:       listing.Kind,
 		Rooms:      listing.Rooms,
+		Floor:      listing.Floor,
 		Rent:       listing.Rent,
+		Furnished:  listing.Furnished,
 		TenantID:   tenantID,
 		TenantName: s.Tenants[tenantAt].Name,
 		LandlordID: listing.LandlordID,

@@ -95,9 +95,28 @@ func (a *App) listings(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadRequest, "bad city")
 			return
 		}
+		kind := query.Get("kind")
+		if kind != "" && !knownKind(kind) {
+			writeErr(w, http.StatusBadRequest, "bad kind")
+			return
+		}
 		rooms, _ := strconv.Atoi(query.Get("rooms"))
 		maxRent, _ := strconv.Atoi(query.Get("maxRent"))
-		writeJSON(w, http.StatusOK, map[string]interface{}{"listings": a.store.Search(city, rooms, maxRent)})
+		furnished := 0
+		if query.Get("furnished") == "yes" {
+			furnished = 1
+		} else if query.Get("furnished") == "no" {
+			furnished = 2
+		}
+		writeJSON(w, http.StatusOK, map[string]interface{}{
+			"listings": a.store.Search(Query{
+				City:      city,
+				Kind:      kind,
+				Rooms:     rooms,
+				MaxRent:   maxRent,
+				Furnished: furnished,
+			}),
+		})
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -109,13 +128,28 @@ func (a *App) listings(w http.ResponseWriter, r *http.Request) {
 		Title      string `json:"title"`
 		City       string `json:"city"`
 		Street     string `json:"street"`
+		Kind       string `json:"kind"`
+		About      string `json:"about"`
 		Rooms      int    `json:"rooms"`
+		Floor      int    `json:"floor"`
 		Rent       int    `json:"rent"`
+		Furnished  bool   `json:"furnished"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	listing, err := a.store.AddListing(body.LandlordID, body.Title, body.City, body.Street, body.Rooms, body.Rent)
+	listing, err := a.store.AddListing(Draft{
+		LandlordID: body.LandlordID,
+		Title:      body.Title,
+		City:       body.City,
+		Street:     body.Street,
+		Kind:       body.Kind,
+		About:      body.About,
+		Rooms:      body.Rooms,
+		Floor:      body.Floor,
+		Rent:       body.Rent,
+		Furnished:  body.Furnished,
+	})
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return

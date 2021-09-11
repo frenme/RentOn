@@ -7,6 +7,17 @@ import (
 
 var Cities = []string{"Nicosia", "Limassol", "Larnaca", "Paphos"}
 
+var Kinds = []string{"Flat", "Studio", "House"}
+
+var Months = []string{"September", "October", "November", "December", "January"}
+
+var CityNotes = map[string]string{
+	"Nicosia":  "Inland capital, warmer in the afternoon",
+	"Limassol": "Seafront, castle, and the long promenade",
+	"Larnaca":  "Airport, salt lake, and a smaller centre",
+	"Paphos":   "Harbour on the west coast",
+}
+
 type Landlord struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -24,8 +35,13 @@ type Listing struct {
 	Title        string `json:"title"`
 	City         string `json:"city"`
 	Street       string `json:"street"`
+	Kind         string `json:"kind"`
 	Rooms        int    `json:"rooms"`
+	Floor        int    `json:"floor"`
 	Rent         int    `json:"rent"`
+	Furnished    bool   `json:"furnished"`
+	About        string `json:"about"`
+	Taken        bool   `json:"taken"`
 }
 
 type Request struct {
@@ -34,18 +50,55 @@ type Request struct {
 	Title      string `json:"title"`
 	City       string `json:"city"`
 	Street     string `json:"street"`
+	Kind       string `json:"kind"`
 	Rooms      int    `json:"rooms"`
+	Floor      int    `json:"floor"`
 	Rent       int    `json:"rent"`
+	Furnished  bool   `json:"furnished"`
 	TenantID   string `json:"tenantId"`
 	TenantName string `json:"tenantName"`
 	LandlordID string `json:"landlordId"`
 	Note       string `json:"note"`
+	MoveIn     string `json:"moveIn"`
 	Status     string `json:"status"`
 }
 
+type Draft struct {
+	LandlordID string
+	Title      string
+	City       string
+	Street     string
+	Kind       string
+	About      string
+	Rooms      int
+	Floor      int
+	Rent       int
+	Furnished  bool
+}
+
+type Query struct {
+	City      string
+	Kind      string
+	Rooms     int
+	MaxRent   int
+	Furnished int
+}
+
 func knownCity(city string) bool {
-	for _, item := range Cities {
-		if item == city {
+	return known(Cities, city)
+}
+
+func knownKind(kind string) bool {
+	return known(Kinds, kind)
+}
+
+func knownMonth(month string) bool {
+	return known(Months, month)
+}
+
+func known(list []string, value string) bool {
+	for _, item := range list {
+		if item == value {
 			return true
 		}
 	}
@@ -67,6 +120,14 @@ func cleanStreet(raw string) (string, error) {
 	}
 	if len(text) > 40 || !lineText(text) {
 		return "", errors.New("bad street")
+	}
+	return text, nil
+}
+
+func cleanAbout(raw string) (string, error) {
+	text := strings.TrimSpace(raw)
+	if len(text) > 160 || !lineText(text) {
+		return "", errors.New("bad about")
 	}
 	return text, nil
 }
