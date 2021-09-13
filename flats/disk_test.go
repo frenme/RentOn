@@ -56,6 +56,9 @@ func TestFlatRules(t *testing.T) {
 	if err != nil || req.MoveIn != "September" {
 		t.Fatal(req, err)
 	}
+	if _, err = store.AddRequest(tenant.ID, listing.ID, "", "October"); err == nil || err.Error() != "already asked" {
+		t.Fatalf("asked %v", err)
+	}
 	board := store.Board()
 	if len(board) != 4 || board[1].City != "Limassol" || board[1].Listings != 1 {
 		t.Fatal(board)

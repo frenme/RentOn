@@ -306,6 +306,11 @@ func (s *Store) AddRequest(tenantID, listingID, note, moveIn string) (Request, e
 	if listingAt < 0 {
 		return Request{}, errors.New("missing listing")
 	}
+	for _, item := range s.Requests {
+		if item.TenantID == tenantID && item.ListingID == listingID && item.Status == "pending" {
+			return Request{}, errors.New("already asked")
+		}
+	}
 	id, err := s.newID()
 	if err != nil {
 		return Request{}, err
