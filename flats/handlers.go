@@ -202,11 +202,12 @@ func (a *App) requests(w http.ResponseWriter, r *http.Request) {
 		TenantID  string `json:"tenantId"`
 		ListingID string `json:"listingId"`
 		Note      string `json:"note"`
+		MoveIn    string `json:"moveIn"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	req, err := a.store.AddRequest(body.TenantID, body.ListingID, body.Note)
+	req, err := a.store.AddRequest(body.TenantID, body.ListingID, body.Note, body.MoveIn)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return

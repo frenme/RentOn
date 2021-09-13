@@ -49,9 +49,12 @@ func TestFlatRules(t *testing.T) {
 	if len(store.Search(Query{City: "Limassol", Furnished: 2})) != 0 {
 		t.Fatal("furnished")
 	}
-	req, err := store.AddRequest(tenant.ID, listing.ID, "from September")
-	if err != nil {
-		t.Fatal(err)
+	if _, err = store.AddRequest(tenant.ID, listing.ID, "from September", "Monday"); err == nil || err.Error() != "bad month" {
+		t.Fatalf("month %v", err)
+	}
+	req, err := store.AddRequest(tenant.ID, listing.ID, "from September", "September")
+	if err != nil || req.MoveIn != "September" {
+		t.Fatal(req, err)
 	}
 	board := store.Board()
 	if len(board) != 4 || board[1].City != "Limassol" || board[1].Listings != 1 {

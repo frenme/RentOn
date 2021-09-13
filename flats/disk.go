@@ -288,10 +288,13 @@ func (s *Store) withTaken(item Listing) Listing {
 	return item
 }
 
-func (s *Store) AddRequest(tenantID, listingID, note string) (Request, error) {
+func (s *Store) AddRequest(tenantID, listingID, note, moveIn string) (Request, error) {
 	clean, err := cleanNote(note)
 	if err != nil {
 		return Request{}, err
+	}
+	if !knownMonth(moveIn) {
+		return Request{}, errors.New("bad month")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -323,6 +326,7 @@ func (s *Store) AddRequest(tenantID, listingID, note string) (Request, error) {
 		TenantName: s.Tenants[tenantAt].Name,
 		LandlordID: listing.LandlordID,
 		Note:       clean,
+		MoveIn:     moveIn,
 		Status:     "pending",
 	}
 	s.Requests = append(s.Requests, req)
