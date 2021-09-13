@@ -73,4 +73,27 @@ func TestFlatRules(t *testing.T) {
 	if _, err = store.Decide(req.ID, landlord.ID, false); err == nil || err.Error() != "already decided" {
 		t.Fatalf("decide %v", err)
 	}
+	other, err := store.AddListing(Draft{
+		LandlordID: landlord.ID,
+		Title:      "Old town",
+		City:       "Nicosia",
+		Street:     "Ledra",
+		Kind:       "Studio",
+		Rooms:      1,
+		Rent:       700,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ask, err := store.AddRequest(tenant.ID, other.ID, "", "October")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gone, err := store.Withdraw(ask.ID, tenant.ID)
+	if err != nil || gone.Status != "withdrawn" {
+		t.Fatal(gone, err)
+	}
+	if _, err = store.Withdraw(ask.ID, tenant.ID); err == nil || err.Error() != "already decided" {
+		t.Fatalf("withdraw %v", err)
+	}
 }

@@ -371,6 +371,26 @@ func (s *Store) RequestsForLandlord(id string) ([]Request, error) {
 	return out, nil
 }
 
+func (s *Store) Withdraw(requestID, tenantID string) (Request, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	index := s.requestIndex(requestID)
+	if index < 0 {
+		return Request{}, errors.New("missing request")
+	}
+	if s.tenantIndex(tenantID) < 0 || s.Requests[index].TenantID != tenantID {
+		return Request{}, errors.New("not yours")
+	}
+	if s.Requests[index].Status != "pending" {
+		return Request{}, errors.New("already decided")
+	}
+	s.Requests[index].Status = "withdrawn"
+	if err := s.save(); err != nil {
+		return Request{}, err
+	}
+	return s.Requests[index], nil
+}
+
 func (s *Store) Decide(requestID, landlordID string, accept bool) (Request, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

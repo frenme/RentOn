@@ -29,6 +29,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("/api/listings", a.listings)
 	mux.HandleFunc("/api/requests", a.requests)
 	mux.HandleFunc("/api/requests/decide", a.decide)
+	mux.HandleFunc("/api/requests/withdraw", a.withdraw)
 	mux.Handle("/", http.FileServer(http.Dir(a.root)))
 	return mux
 }
@@ -208,6 +209,26 @@ func (a *App) requests(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req, err := a.store.AddRequest(body.TenantID, body.ListingID, body.Note, body.MoveIn)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, req)
+}
+
+func (a *App) withdraw(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "bad method")
+		return
+	}
+	var body struct {
+		RequestID string `json:"requestId"`
+		TenantID  string `json:"tenantId"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	req, err := a.store.Withdraw(body.RequestID, body.TenantID)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
