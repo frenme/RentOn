@@ -63,9 +63,24 @@ func TestFlatRules(t *testing.T) {
 	if len(board) != 4 || board[1].City != "Limassol" || board[1].Listings != 1 {
 		t.Fatal(board)
 	}
+	cara, err := store.AddTenant("Cara")
+	if err != nil {
+		t.Fatal(err)
+	}
+	waiting, err := store.AddRequest(cara.ID, listing.ID, "soon", "October")
+	if err != nil {
+		t.Fatal(err)
+	}
 	decided, err := store.Decide(req.ID, landlord.ID, true)
 	if err != nil || decided.Status != "accepted" {
 		t.Fatal(err)
+	}
+	caraRows, err := store.RequestsForTenant(cara.ID)
+	if err != nil || len(caraRows) != 1 || caraRows[0].ID != waiting.ID || caraRows[0].Status != "declined" {
+		t.Fatal(caraRows, err)
+	}
+	if _, err = store.AddRequest(cara.ID, listing.ID, "", "November"); err == nil || err.Error() != "taken" {
+		t.Fatalf("taken %v", err)
 	}
 	if store.Board()[1].Listings != 0 {
 		t.Fatal("taken still listed")

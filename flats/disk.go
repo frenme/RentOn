@@ -306,6 +306,9 @@ func (s *Store) AddRequest(tenantID, listingID, note, moveIn string) (Request, e
 	if listingAt < 0 {
 		return Request{}, errors.New("missing listing")
 	}
+	if s.taken(listingID) {
+		return Request{}, errors.New("taken")
+	}
 	for _, item := range s.Requests {
 		if item.TenantID == tenantID && item.ListingID == listingID && item.Status == "pending" {
 			return Request{}, errors.New("already asked")
@@ -406,6 +409,14 @@ func (s *Store) Decide(requestID, landlordID string, accept bool) (Request, erro
 	}
 	if accept {
 		s.Requests[index].Status = "accepted"
+		for i := range s.Requests {
+			if i == index {
+				continue
+			}
+			if s.Requests[i].ListingID == s.Requests[index].ListingID && s.Requests[i].Status == "pending" {
+				s.Requests[i].Status = "declined"
+			}
+		}
 	} else {
 		s.Requests[index].Status = "declined"
 	}
