@@ -112,3 +112,47 @@ func TestFlatRules(t *testing.T) {
 		t.Fatalf("withdraw %v", err)
 	}
 }
+
+func TestListingLimits(t *testing.T) {
+	store := Open(filepath.Join(t.TempDir(), "store.json"))
+	landlord, err := store.AddLandlord("Ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := Draft{LandlordID: landlord.ID, Title: "Sea view", City: "Paphos", Street: "Harbour", Kind: "Flat", Rooms: 2, Rent: 900}
+	base.Rent = 8001
+	if _, err = store.AddListing(base); err == nil || err.Error() != "bad rent" {
+		t.Fatalf("cap %v", err)
+	}
+	base.Rent = 900
+	base.Floor = 9
+	if _, err = store.AddListing(base); err == nil || err.Error() != "bad floor" {
+		t.Fatalf("floor %v", err)
+	}
+	base.Floor = 1
+	base.About = "nope!"
+	if _, err = store.AddListing(base); err == nil || err.Error() != "bad about" {
+		t.Fatalf("about %v", err)
+	}
+	base.About = ""
+	base.Kind = "Loft"
+	if _, err = store.AddListing(base); err == nil || err.Error() != "bad kind" {
+		t.Fatalf("kind %v", err)
+	}
+	base.Kind = "House"
+	base.Title = "Stone house"
+	base.Rent = 1400
+	if _, err = store.AddListing(base); err != nil {
+		t.Fatal(err)
+	}
+	base.Title = "Small house"
+	base.Rent = 800
+	base.Rooms = 3
+	if _, err = store.AddListing(base); err != nil {
+		t.Fatal(err)
+	}
+	found := store.Search(Query{City: "Paphos", Kind: "House"})
+	if len(found) != 2 || found[0].Rent != 800 || found[1].Rent != 1400 {
+		t.Fatal(found)
+	}
+}
