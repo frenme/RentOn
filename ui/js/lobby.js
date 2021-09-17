@@ -19,6 +19,9 @@
     var boardState = React.useState([]);
     var board = boardState[0];
     var setBoard = boardState[1];
+    var listState = React.useState([]);
+    var listings = listState[0];
+    var setListings = listState[1];
 
     React.useEffect(function () {
       var stop = false;
@@ -26,6 +29,11 @@
         Cy.api("/api/board").then(function (res) {
           if (!stop && res.ok) {
             setBoard(res.data.cities || []);
+          }
+        });
+        Cy.api("/api/listings").then(function (res) {
+          if (!stop && res.ok) {
+            setListings(res.data.listings || []);
           }
         });
       }
@@ -55,7 +63,23 @@
             e("span", null, row.note)
           )
         );
-      }))
+      })),
+      listings.filter(function (item) { return !item.taken; }).slice(0, 4).length ? e("section", { className: "latest" },
+        e("h2", null, "Open flats"),
+        e("div", { className: "cards" }, listings.filter(function (item) { return !item.taken; }).slice(0, 4).map(function (item) {
+          return e(Cy.Card, {
+            key: item.id,
+            item: item,
+            extra: e("div", { className: "row" },
+              e("button", {
+                type: "button",
+                className: "btn small",
+                onClick: function () { props.onPick("tenant", item.city); }
+              }, "Look in " + item.city)
+            )
+          });
+        }))
+      ) : null
     );
   };
 })();
