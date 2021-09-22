@@ -49,6 +49,12 @@
     var pickedState = React.useState("");
     var picked = pickedState[0];
     var setPicked = pickedState[1];
+    var savedState = React.useState(Cy.readProfile("rent.saved") || []);
+    var saved = savedState[0];
+    var setSaved = savedState[1];
+    var catalogState = React.useState([]);
+    var catalog = catalogState[0];
+    var setCatalog = catalogState[1];
     var errState = React.useState("");
     var err = errState[0];
     var setErr = errState[1];
@@ -83,6 +89,9 @@
 
     React.useEffect(function () {
       search();
+      Cy.api("/api/listings").then(function (res) {
+        if (res.ok) setCatalog(res.data.listings || []);
+      });
     }, []);
 
     React.useEffect(function () {
@@ -140,6 +149,12 @@
         setNote("");
         setRequests([res.data].concat(requests));
       });
+    }
+
+    function toggleSave(id) {
+      var next = saved.indexOf(id) >= 0 ? saved.filter(function (item) { return item !== id; }) : saved.concat([id]);
+      setSaved(next);
+      Cy.writeProfile("rent.saved", next);
     }
 
     function withdraw(item) {
@@ -225,8 +240,14 @@
         return e(Cy.Card, {
           key: item.id,
           item: item,
+          saved: saved.indexOf(item.id) >= 0,
           extra: e("div", { className: "row" },
             e("button", { type: "button", className: "btn small", onClick: function () { setPicked(item.id); } }, "Look"),
+            e("button", {
+              type: "button",
+              className: "btn ghost small",
+              onClick: function () { toggleSave(item.id); }
+            }, saved.indexOf(item.id) >= 0 ? "Saved" : "Save"),
             item.taken ? e("span", { className: "pill" }, "Taken") : null
           )
         });
@@ -235,6 +256,19 @@
         e("p", null, "Try another city, or a higher rent.")
       ),
       e("section", { className: "latest" },
+        e("h2", null, "Saved"),
+        catalog.filter(function (item) { return saved.indexOf(item.id) >= 0; }).length ? e("div", { className: "cards" }, catalog.filter(function (item) {
+          return saved.indexOf(item.id) >= 0;
+        }).map(function (item) {
+          return e(Cy.Card, {
+            key: "saved-" + item.id,
+            item: item,
+            saved: true,
+            extra: e("div", { className: "row" },
+              e("button", { type: "button", className: "btn ghost small", onClick: function () { toggleSave(item.id); } }, "Remove")
+            )
+          });
+        })) : e("p", { className: "quiet" }, "Save a flat and it stays on this computer."),
         e("h2", null, "Your requests"),
         requests.length ? e("div", { className: "stack" }, requests.map(function (item) {
           return e("article", { className: "letter " + item.status, key: item.id },
