@@ -11,28 +11,49 @@ import (
 )
 
 type Store struct {
-	mu        sync.Mutex
-	path      string
-	Landlords []Landlord
-	Tenants   []Tenant
-	Listings  []Listing
-	Requests  []Request
+	mu          sync.Mutex
+	path        string
+	Landlords   []Landlord
+	Tenants     []Tenant
+	Listings    []Listing
+	Requests    []Request
+	Leases      []Lease
+	Bills       []Bill
+	Repairs     []Repair
+	Viewings    []Viewing
+	Readings    []Reading
+	Prices      []PriceChange
+	Inspections []Inspection
 }
 
 type fileData struct {
-	Landlords []Landlord `json:"landlords"`
-	Tenants   []Tenant   `json:"tenants"`
-	Listings  []Listing  `json:"listings"`
-	Requests  []Request  `json:"requests"`
+	Landlords   []Landlord    `json:"landlords"`
+	Tenants     []Tenant      `json:"tenants"`
+	Listings    []Listing     `json:"listings"`
+	Requests    []Request     `json:"requests"`
+	Leases      []Lease       `json:"leases"`
+	Bills       []Bill        `json:"bills"`
+	Repairs     []Repair      `json:"repairs"`
+	Viewings    []Viewing     `json:"viewings"`
+	Readings    []Reading     `json:"readings"`
+	Prices      []PriceChange `json:"prices"`
+	Inspections []Inspection  `json:"inspections"`
 }
 
 func Open(path string) *Store {
 	store := &Store{
-		path:      path,
-		Landlords: []Landlord{},
-		Tenants:   []Tenant{},
-		Listings:  []Listing{},
-		Requests:  []Request{},
+		path:        path,
+		Landlords:   []Landlord{},
+		Tenants:     []Tenant{},
+		Listings:    []Listing{},
+		Requests:    []Request{},
+		Leases:      []Lease{},
+		Bills:       []Bill{},
+		Repairs:     []Repair{},
+		Viewings:    []Viewing{},
+		Readings:    []Reading{},
+		Prices:      []PriceChange{},
+		Inspections: []Inspection{},
 	}
 	buf, err := os.ReadFile(path)
 	if err != nil {
@@ -54,15 +75,43 @@ func Open(path string) *Store {
 	if file.Requests != nil {
 		store.Requests = file.Requests
 	}
+	if file.Leases != nil {
+		store.Leases = file.Leases
+	}
+	if file.Bills != nil {
+		store.Bills = file.Bills
+	}
+	if file.Repairs != nil {
+		store.Repairs = file.Repairs
+	}
+	if file.Viewings != nil {
+		store.Viewings = file.Viewings
+	}
+	if file.Readings != nil {
+		store.Readings = file.Readings
+	}
+	if file.Prices != nil {
+		store.Prices = file.Prices
+	}
+	if file.Inspections != nil {
+		store.Inspections = file.Inspections
+	}
 	return store
 }
 
 func (s *Store) save() error {
 	file := fileData{
-		Landlords: s.Landlords,
-		Tenants:   s.Tenants,
-		Listings:  s.Listings,
-		Requests:  s.Requests,
+		Landlords:   s.Landlords,
+		Tenants:     s.Tenants,
+		Listings:    s.Listings,
+		Requests:    s.Requests,
+		Leases:      s.Leases,
+		Bills:       s.Bills,
+		Repairs:     s.Repairs,
+		Viewings:    s.Viewings,
+		Readings:    s.Readings,
+		Prices:      s.Prices,
+		Inspections: s.Inspections,
 	}
 	buf, err := json.MarshalIndent(file, "", "  ")
 	if err != nil {
@@ -85,7 +134,7 @@ func (s *Store) newID() (string, error) {
 			buf[i] = letters[int(buf[i])%len(letters)]
 		}
 		id := string(buf)
-		if s.landlordIndex(id) < 0 && s.tenantIndex(id) < 0 && s.listingIndex(id) < 0 && s.requestIndex(id) < 0 {
+		if !s.idUsed(id) {
 			return id, nil
 		}
 	}
