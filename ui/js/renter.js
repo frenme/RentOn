@@ -40,7 +40,7 @@
     var monthState = React.useState("");
     var moveIn = monthState[0];
     var setMoveIn = monthState[1];
-    var listState = React.useState([]);
+    var listState = React.useState(null);
     var listings = listState[0];
     var setListings = listState[1];
     var requestState = React.useState([]);
@@ -167,8 +167,9 @@
       });
     }
 
+    var rows = listings || [];
     var chosen = null;
-    listings.forEach(function (item) {
+    rows.forEach(function (item) {
       if (item.id === picked) chosen = item;
     });
 
@@ -236,7 +237,7 @@
         e("button", { className: "btn", type: "submit" }, "Search")
       ),
       detail,
-      listings.length ? e("div", { className: "cards" }, listings.map(function (item) {
+      listings === null ? e("p", { className: "quiet" }, "Loading the flats.") : rows.length ? e("div", { className: "cards" }, rows.map(function (item) {
         return e(Cy.Card, {
           key: item.id,
           item: item,

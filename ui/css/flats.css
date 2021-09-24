@@ -301,6 +301,7 @@ input, select {
 
 .pill.pending { color: #c45c32; }
 .pill.declined, .pill.withdrawn { color: #7a6d62; }
+.wash .pill { color: inherit; }
 
 .empty { padding: 12px 0 4px; }
 .empty strong { font-family: Fraunces, Palatino, serif; font-size: 1.5rem; font-weight: 560; }

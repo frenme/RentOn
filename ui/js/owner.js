@@ -169,7 +169,7 @@
           e("h2", null, profile.name),
           e("button", { type: "button", className: "text-btn", onClick: forget }, "Not me")
         ),
-        e("p", { className: "quiet" }, pending + (pending === 1 ? " request is waiting." : " requests are waiting.")),
+        e("p", { className: "quiet" }, pending === 0 ? "Nothing new is waiting." : pending + (pending === 1 ? " request is waiting." : " requests are waiting.")),
         e(Cy.Field, { label: "Title" },
           e("input", { value: title, onChange: function (event) { setTitle(event.target.value); } })
         ),
