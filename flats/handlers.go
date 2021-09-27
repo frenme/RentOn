@@ -30,6 +30,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("/api/requests", a.requests)
 	mux.HandleFunc("/api/requests/decide", a.decide)
 	mux.HandleFunc("/api/requests/withdraw", a.withdraw)
+	a.more(mux)
 	mux.Handle("/", http.FileServer(http.Dir(a.root)))
 	return mux
 }
