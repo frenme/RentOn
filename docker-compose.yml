@@ -1,0 +1,123 @@
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - back
+  depends_on:
+    postgres:
+      condition: service_healthy
+    nats:
+      condition: service_healthy
+
+x-env: &env
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  NATS_URL: nats://nats:4222
+  DIRECTORY_URL: http://directory:8080
+  LEASING_URL: http://leasing:8080
+  UPKEEP_URL: http://upkeep:8080
+  NOTIFY_URL: http://notify:8080
+
+services:
+  postgres:
+    image: postgres:13.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-rent}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    networks:
+      - back
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  nats:
+    image: nats:2.3.4-alpine
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    volumes:
+      - natsdata:/data
+    networks:
+      - back
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8222/varz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  directory:
+    <<: *service
+    build: { context: ., target: service, args: { APP: directory } }
+    environment:
+      <<: *env
+      DATABASE_URL: postgres://directory:${DB_PASSWORD:-rent}@postgres:5432/directory?sslmode=disable
+
+  leasing:
+    <<: *service
+    build: { context: ., target: service, args: { APP: leasing } }
+    environment:
+      <<: *env
+      DATABASE_URL: postgres://leasing:${DB_PASSWORD:-rent}@postgres:5432/leasing?sslmode=disable
+
+  upkeep:
+    <<: *service
+    build: { context: ., target: service, args: { APP: upkeep } }
+    environment:
+      <<: *env
+      DATABASE_URL: postgres://upkeep:${DB_PASSWORD:-rent}@postgres:5432/upkeep?sslmode=disable
+
+  notify:
+    <<: *service
+    build: { context: ., target: service, args: { APP: notify } }
+    environment:
+      <<: *env
+      DATABASE_URL: postgres://notify:${DB_PASSWORD:-rent}@postgres:5432/notify?sslmode=disable
+
+  edge:
+    <<: *service
+    build: { context: ., target: edge, args: { APP: edge } }
+    environment:
+      <<: *env
+      RATE_LIMIT: ${RATE_LIMIT:-40}
+      RATE_BURST: ${RATE_BURST:-80}
+    networks:
+      - front
+      - back
+    ports:
+      - "${PORT:-8080}:8080"
+    depends_on:
+      - directory
+      - leasing
+      - upkeep
+      - notify
+
+  test:
+    profiles: ["test"]
+    build: { context: ., target: test, args: { APP: edge } }
+    environment:
+      TEST_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/postgres?sslmode=disable
+      NATS_URL: nats://nats:4222
+    networks:
+      - back
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+networks:
+  front: {}
+  back:
+    internal: true
+
+volumes:
+  pgdata: {}
+  natsdata: {}
